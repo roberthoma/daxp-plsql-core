@@ -1,0 +1,20 @@
+docker run -d \
+  --name oracle-db \
+  -p 1521:1521 \
+  -e ORACLE_PASSWORD=rh123 \
+  gvenzl/oracle-free:latest
+
+
+  sudo docker run -d \
+--name oracle-db \
+-p 1521:1521 \
+-e ORACLE_PASSWORD=rh123 \
+-v /home/robert/repo/daxp-plsql-core:/daxp \
+gvenzl/oracle-free:latest 
+
+
+sudo docker logs -f oracle-db
+
+
+
+dax_01_unit_test
