@@ -30,6 +30,7 @@ DECLARE
             END IF;
     END;
 BEGIN
+    dax_logger.info('Start dax_frame_parser_test');
     dax_reference_mapper.initialize(l_mapper, 101);
     dax_reference_mapper.registerPredefined(l_mapper, dax_core_constants.DAXP_NAMESPACE_TAG_PREFIX, 0);
     l_preamble := dax_frame_parser.parsePreamble('DAXP{V=v1}bad body', l_mapper);

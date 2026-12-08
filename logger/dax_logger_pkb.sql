@@ -43,6 +43,8 @@ CREATE OR REPLACE PACKAGE BODY dax_logger AS
     ) IS
         c_chunk_chars CONSTANT PLS_INTEGER := 4000;
         l_level_name VARCHAR2(5) := level_name(p_level);
+        l_logged_at TIMESTAMP(6) WITH TIME ZONE;
+        l_source logs.source%TYPE;
         l_prefix VARCHAR2(32767);
         l_offset PLS_INTEGER := 1;
     BEGIN
@@ -50,10 +52,15 @@ CREATE OR REPLACE PACKAGE BODY dax_logger AS
             RETURN;
         END IF;
 
-        l_prefix := TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.FF3TZH:TZM')
+        l_logged_at := SYSTIMESTAMP;
+        l_source := SUBSTR(p_source, 1, 200);
+        INSERT INTO logs (logged_at, log_level, source, message)
+        VALUES (l_logged_at, p_level, l_source, TO_CLOB(p_message));
+
+        l_prefix := TO_CHAR(l_logged_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF3TZH:TZM')
             || ' [' || l_level_name || '] ';
-        IF p_source IS NOT NULL THEN
-            l_prefix := l_prefix || SUBSTR(p_source, 1, 200) || ' - ';
+        IF l_source IS NOT NULL THEN
+            l_prefix := l_prefix || l_source || ' - ';
         END IF;
 
         LOOP

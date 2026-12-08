@@ -15,6 +15,8 @@ CREATE OR REPLACE PACKAGE dax_logger AS
     FUNCTION get_level RETURN level_t;
     FUNCTION is_enabled(p_level IN level_t) RETURN BOOLEAN;
 
+    -- Install LOGS_tab.sql before compiling the package body.
+    -- Each enabled message inserts one row in the caller's transaction.
     -- Enable DBMS_OUTPUT in the client to read the log lines.
     -- Long messages are split across lines, each with the same prefix.
     PROCEDURE log(

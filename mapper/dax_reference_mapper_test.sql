@@ -27,6 +27,7 @@ BEGIN
     check_result(dax_reference_mapper.isKnownSymbol(l_mapper, 'CRM'), 'Known reference');
     check_result(NOT dax_reference_mapper.isKnownSymbol(l_mapper, NULL), 'Null reference');
     check_result(dax_reference_mapper.isKnownId(l_mapper, 1), 'Known ID');
+    
     l_copy := dax_reference_mapper.getAllMappings(l_mapper);
     l_copy.DELETE('CRM');
     check_result(dax_reference_mapper.isKnownSymbol(l_mapper, 'CRM'), 'Copy independence');

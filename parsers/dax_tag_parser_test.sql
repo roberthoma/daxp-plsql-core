@@ -21,22 +21,33 @@ DECLARE
 BEGIN
     dax_reference_mapper.initialize(l_mapper, 101);
     dax_reference_mapper.registerPredefined(l_mapper, '$', 0);
+    
     l_tag := dax_tag_parser.parseDaxTag('$' || CHR(10) || ' : 9 ', 4, l_mapper);
+    dax_logger.trace('l_tag.tag_id='||l_tag.tag_id);
     check_result(l_tag.namespace_id = 0 AND l_tag.tag_id = 9, 'Core tag');
+
     l_tag := dax_tag_parser.parseDaxTag(' : 1029 ', 4, l_mapper);
     check_result(l_tag.namespace_id = 4 AND l_tag.tag_id = 1029, 'Empty prefix');
+    
     l_tag := dax_tag_parser.parseDaxTag('CRM : 100', 4, l_mapper);
     check_result(l_tag.namespace_id = 101 AND l_tag.tag_id = 100, 'New namespace');
+    
     l_tag := dax_tag_parser.parseDaxTag('CRM:101', 4, l_mapper);
     check_result(l_tag.namespace_id = 101, 'Namespace reuse');
+    
     l_tag := dax_tag_parser.parseDaxTag('1 2', 4, l_mapper);
     check_result(l_tag.tag_id = 12, 'Embedded whitespace behavior');
+    
     l_id := dax_tag_parser.parseIntFromSequence('x123y', 1, 4);
     check_result(l_id = 123, 'Zero-based exclusive bounds');
+    
     l_id := dax_tag_parser.parseIntFromSequence('2147483648', 0, 10);
     check_result(l_id = -2147483648, 'Int overflow');
+    
+
     l_tags := dax_tag_parser.parseDaxTagList(' ; $:1;; CRM:2; 3; ' || CHR(9), 4, l_mapper);
     check_result(l_tags.COUNT = 3, 'Skip empty list tokens');
+    
     check_result(l_tags(1).namespace_id = 0 AND l_tags(2).namespace_id = 101
                  AND l_tags(3).namespace_id = 4, 'List order and namespaces');
     l_tags := dax_tag_parser.parseDaxTagList(NULL, 4, l_mapper);
