@@ -1,10 +1,10 @@
 -- Copyright 2026 DAXPARC Robert Homa
 -- SPDX-License-Identifier: Apache-2.0
 -- Install after dax_core_constants, dax_core_tags, dax_protocol_types,
--- dax_reference_mapper and dax_tag_parser.
+-- dax_reference_mapper, dax_tag_parser, dax_parser_wire and dax_preamble_parser.
 -- Register the core prefix '$' with ID 0 in the caller's namespace mapper.
 CREATE OR REPLACE PACKAGE dax_frame_parser AS
-    FUNCTION parsePreamble(
+    FUNCTION parse_preamble(
         p_wire IN CLOB,
         p_namespace_mapper IN OUT NOCOPY dax_reference_mapper.mapper_t
     ) RETURN dax_protocol_types.preamble_t;
@@ -18,177 +18,13 @@ END dax_frame_parser;
 SHOW ERRORS PACKAGE dax_frame_parser
 
 CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
-    PROCEDURE fail(p_message VARCHAR2) IS
-    BEGIN
-        raise_application_error(-20108, p_message);
-    END;
-
-    FUNCTION trim_wire(p_text VARCHAR2) RETURN VARCHAR2 IS
-        l_first PLS_INTEGER := 1;
-        l_last PLS_INTEGER := NVL(LENGTH(p_text), 0);
-    BEGIN
-        WHILE l_first <= l_last AND ASCII(SUBSTR(p_text, l_first, 1)) <= 32 LOOP
-            l_first := l_first + 1;
-        END LOOP;
-        WHILE l_last >= l_first AND ASCII(SUBSTR(p_text, l_last, 1)) <= 32 LOOP
-            l_last := l_last - 1;
-        END LOOP;
-        RETURN SUBSTR(p_text, l_first, l_last - l_first + 1);
-    END;
-
-    FUNCTION wire_slice(p_wire CLOB, p_start INTEGER, p_end INTEGER)
-        RETURN dax_protocol_types.text_t IS
-        l_width INTEGER := p_end - p_start;
-        l_text dax_protocol_types.text_t;
-    BEGIN
-        IF l_width = 0 THEN
-            RETURN NULL;
-        END IF;
-        IF l_width > 32767 THEN
-            fail('DAXP token exceeds the shared text limit');
-        END IF;
-        l_text := DBMS_LOB.SUBSTR(p_wire, l_width, p_start);
-        -- CLOB offsets use UCS-2 units. SUBSTR may return less than requested.
-        IF NVL(LENGTH2(l_text), 0) <> l_width THEN
-            fail('DAXP token exceeds the shared text limit');
-        END IF;
-        RETURN l_text;
-    END;
-
-    FUNCTION parse_integer(p_text VARCHAR2, p_field VARCHAR2)
-        RETURN PLS_INTEGER IS
-        l_digits VARCHAR2(32767);
-        l_value NUMBER;
-    BEGIN
-        IF p_text IS NULL OR NOT REGEXP_LIKE(p_text, '^[+-]?[0-9]+$', 'c') THEN
-            fail('Invalid integer for ' || p_field);
-        END IF;
-        l_digits := LTRIM(p_text, '+-');
-        l_digits := LTRIM(l_digits, '0');
-        IF LENGTH(l_digits) > 10 THEN
-            fail('Integer out of range for ' || p_field);
-        END IF;
-        l_value := NVL(TO_NUMBER(l_digits), 0);
-        IF SUBSTR(p_text, 1, 1) = '-' THEN
-            l_value := -l_value;
-        END IF;
-        IF l_value < -2147483648 OR l_value > 2147483647 THEN
-            fail('Integer out of range for ' || p_field);
-        END IF;
-        RETURN l_value;
-    END;
-
-    FUNCTION parse_separator(p_text VARCHAR2) RETURN dax_protocol_types.operator_t IS
-        l_digits VARCHAR2(32767) := UPPER(p_text);
-        l_base PLS_INTEGER := 10;
-        l_value PLS_INTEGER := 0;
-        l_digit PLS_INTEGER;
-        l_char dax_protocol_types.operator_t;
-    BEGIN
-        IF SUBSTR(l_digits, 1, 1) = '+' THEN
-            l_digits := SUBSTR(l_digits, 2);
-        END IF;
-        IF SUBSTR(l_digits, 1, 2) = '0X' THEN
-            l_base := 16;
-            l_digits := SUBSTR(l_digits, 3);
-        ELSIF SUBSTR(l_digits, 1, 1) = '#' THEN
-            l_base := 16;
-            l_digits := SUBSTR(l_digits, 2);
-        ELSIF SUBSTR(l_digits, 1, 1) = '0' AND LENGTH(l_digits) > 1 THEN
-            l_base := 8;
-        END IF;
-        IF l_digits IS NULL THEN
-            fail('Invalid pair separator');
-        END IF;
-        FOR i IN 1 .. LENGTH(l_digits) LOOP
-            l_digit := INSTR('0123456789ABCDEF', SUBSTR(l_digits, i, 1)) - 1;
-            IF l_digit < 0 OR l_digit >= l_base THEN
-                fail('Invalid pair separator');
-            END IF;
-            l_value := l_value * l_base + l_digit;
-            IF l_value > 127 THEN
-                fail('Pair separator must be ASCII');
-            END IF;
-        END LOOP;
-        l_char := CHR(l_value);
-        RETURN l_char;
-    END;
-
-    PROCEDURE read_preamble(
-        p_wire IN CLOB,
-        p_namespace_mapper IN OUT NOCOPY dax_reference_mapper.mapper_t,
-        p_preamble OUT dax_protocol_types.preamble_t,
-        p_body_start OUT INTEGER
-    ) IS
-        l_open INTEGER;
-        l_close INTEGER;
-        l_text dax_protocol_types.text_t;
-        l_start PLS_INTEGER := 1;
-        l_next PLS_INTEGER;
-        l_operator PLS_INTEGER;
-        l_tag dax_protocol_types.text_t;
-        l_value dax_protocol_types.text_t;
-    BEGIN
-        IF p_wire IS NULL OR DBMS_LOB.GETLENGTH(p_wire) = 0 THEN
-            fail('Frame is empty');
-        END IF;
-        l_open := DBMS_LOB.INSTR(p_wire, dax_core_constants.PREAMBLE_OPENING_BRACE);
-        IF l_open < 2 OR NVL(trim_wire(wire_slice(p_wire, 1, l_open)), CHR(0))
-                <> dax_core_constants.DAXP_SYMBOL THEN
-            fail('Invalid DAXP header or missing preamble');
-        END IF;
-        l_close := DBMS_LOB.INSTR(p_wire, dax_core_constants.PREAMBLE_CLOSING_BRACE, l_open + 1);
-        IF l_close = 0 THEN
-            fail('Missing closing preamble brace');
-        END IF;
-        l_text := wire_slice(p_wire, l_open + 1, l_close);
-        IF trim_wire(l_text) IS NULL THEN
-            fail('Preamble is empty');
-        END IF;
-        p_preamble.pair_separator := dax_core_constants.DEFAULT_PAIR_SEPARATOR;
-        WHILE l_start <= LENGTH(l_text) LOOP
-            l_next := INSTR(l_text, dax_core_constants.PREAMBLE_PAIR_SEPARATOR, l_start);
-            IF l_next = 0 THEN
-                l_next := LENGTH(l_text) + 1;
-            END IF;
-            l_operator := INSTR(l_text, dax_core_constants.OPERATOR_EQUAL, l_start);
-            IF l_operator = 0 OR l_operator >= l_next THEN
-                fail('Missing equals sign in preamble field');
-            END IF;
-            l_tag := UPPER(trim_wire(SUBSTR(l_text, l_start, l_operator - l_start)));
-            l_value := SUBSTR(l_text, l_operator + 1, l_next - l_operator - 1);
-            CASE l_tag
-                WHEN 'V' THEN p_preamble.protocol_version := UPPER(trim_wire(l_value));
-                WHEN 'EN' THEN p_preamble.encoding := l_value;
-                WHEN 'NS' THEN
-                    p_preamble.namespace_id :=
-                        dax_reference_mapper.getReferenceId(p_namespace_mapper, l_value);
-                WHEN 'MQ' THEN p_preamble.msg_cnt := parse_integer(l_value, 'MQ');
-                WHEN 'PS' THEN p_preamble.pair_separator := parse_separator(l_value);
-                -- Recognized Java fields with no slot in the shared PL/SQL record.
-                WHEN 'DAXP' THEN NULL;
-                WHEN 'I' THEN NULL;
-                WHEN 'SN' THEN NULL;
-                WHEN 'GS' THEN NULL;
-                WHEN 'RS' THEN NULL;
-                WHEN 'US' THEN NULL;
-                ELSE fail('Unknown preamble tag: ' || SUBSTR(l_tag, 1, 100));
-            END CASE;
-            l_start := l_next + 1;
-        END LOOP;
-        p_body_start := l_close + 1;
-    END;
-
-    FUNCTION parsePreamble(
+    FUNCTION parse_preamble(
         p_wire IN CLOB,
         p_namespace_mapper IN OUT NOCOPY dax_reference_mapper.mapper_t
     ) RETURN dax_protocol_types.preamble_t IS
-        l_preamble dax_protocol_types.preamble_t;
-        l_body_start INTEGER;
     BEGIN
-        read_preamble(p_wire, p_namespace_mapper, l_preamble, l_body_start);
-        RETURN l_preamble;
-    END parsePreamble;
+        RETURN dax_preamble_parser.parse_preamble(p_wire, p_namespace_mapper);
+    END parse_preamble;
 
     FUNCTION next_pair_end(p_wire CLOB, p_start INTEGER, p_separator VARCHAR2)
         RETURN INTEGER IS
@@ -203,7 +39,7 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
             IF l_end = 0 THEN
                 RETURN 0;
             END IF;
-            l_segment := wire_slice(p_wire, l_segment_start, l_end);
+            l_segment := dax_parser_wire.wire_slice(p_wire, l_segment_start, l_end);
             l_last := NVL(LENGTH(l_segment), 0);
             l_escaped := FALSE;
             WHILE l_last > 0 AND SUBSTR(l_segment, l_last, 1) = dax_core_constants.ESCAPE_CHAR LOOP
@@ -302,19 +138,19 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
         l_checksum PLS_INTEGER := 0;
         l_in_message BOOLEAN := FALSE;
     BEGIN
-        read_preamble(p_wire, p_namespace_mapper, l_frame.preamble, l_start);
+        dax_preamble_parser.read_preamble(p_wire, p_namespace_mapper, l_frame.preamble, l_start);
         l_separator := l_frame.preamble.pair_separator;
         IF l_separator IS NULL OR l_separator = dax_core_constants.ESCAPE_CHAR THEN
-            fail('Invalid pair separator');
+            dax_parser_wire.fail('Invalid pair separator');
         END IF;
 
         l_length := DBMS_LOB.GETLENGTH(p_wire);
         WHILE l_start <= l_length LOOP
             l_end := next_pair_end(p_wire, l_start, l_separator);
             IF l_end = 0 THEN
-                fail('Unterminated DAXP pair');
+                dax_parser_wire.fail('Unterminated DAXP pair');
             END IF;
-            l_token := wire_slice(p_wire, l_start, l_end);
+            l_token := dax_parser_wire.wire_slice(p_wire, l_start, l_end);
             l_operator := 1;
             l_pair := l_empty_pair;
             WHILE l_operator <= NVL(LENGTH(l_token), 0) LOOP
@@ -326,10 +162,10 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
                 l_operator := l_operator + 1;
             END LOOP;
             IF l_operator > NVL(LENGTH(l_token), 0) THEN
-                fail('Missing DAXP pair operator');
+                dax_parser_wire.fail('Missing DAXP pair operator');
             END IF;
 
-            l_tag_text := trim_wire(SUBSTR(l_token, 1, l_operator - 1));
+            l_tag_text := dax_parser_wire.trim_wire(SUBSTR(l_token, 1, l_operator - 1));
             l_raw_value := SUBSTR(l_token, l_operator + 1);
             l_pair.tag := dax_tag_parser.parseDaxTag(
                 l_tag_text, l_frame.preamble.namespace_id, p_namespace_mapper
@@ -342,21 +178,21 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
 
             IF NOT l_in_message THEN
                 IF l_system_tag IS NULL OR l_system_tag <> dax_core_tags.MSG_TYPE THEN
-                    fail('First pair must be MSG_TYPE');
+                    dax_parser_wire.fail('First pair must be MSG_TYPE');
                 END IF;
                 l_message := l_empty_message;
                 l_message.body.current_block_idx := 0;
                 l_message.body.blocks(0) := l_empty_block;
                 l_in_message := TRUE;
             ELSIF l_system_tag = dax_core_tags.MSG_TYPE THEN
-                fail('Missing CHECKSUM before the next MSG_TYPE');
+                dax_parser_wire.fail('Missing CHECKSUM before the next MSG_TYPE');
             END IF;
 
             IF l_system_tag = dax_core_tags.CHECKSUM THEN
                 l_pair.value_kind := dax_protocol_types.c_value_integer;
-                l_pair.integer_value := parse_integer(l_raw_value, 'CHECKSUM');
+                l_pair.integer_value := dax_parser_wire.parse_integer(l_raw_value, 'CHECKSUM');
                 IF l_pair.integer_value <> l_checksum THEN
-                    fail('Checksum validation failed');
+                    dax_parser_wire.fail('Checksum validation failed');
                 END IF;
                 l_message.trailer.pairs(l_key) := l_pair;
                 l_frame.messages.EXTEND;
@@ -375,7 +211,7 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
                 ELSIF l_system_tag = dax_core_tags.MSG_BLOCK_QUANTITY THEN
                     IF NOT l_message.head.pairs.EXISTS(l_key) THEN
                         l_pair.value_kind := dax_protocol_types.c_value_integer;
-                        l_pair.integer_value := parse_integer(l_pair.text_value, 'MSG_BLOCK_QUANTITY');
+                        l_pair.integer_value := dax_parser_wire.parse_integer(l_pair.text_value, 'MSG_BLOCK_QUANTITY');
                         l_pair.text_value := NULL;
                         l_message.head.pairs(l_key) := l_pair;
                     END IF;
@@ -391,12 +227,12 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
         END LOOP;
 
         IF l_in_message THEN
-            fail('Missing trailing CHECKSUM');
+            dax_parser_wire.fail('Missing trailing CHECKSUM');
         END IF;
         IF l_frame.preamble.msg_cnt = -1 THEN
             l_frame.preamble.msg_cnt := l_frame.messages.COUNT;
         ELSIF l_frame.preamble.msg_cnt <> l_frame.messages.COUNT THEN
-            fail('Message count does not match the preamble');
+            dax_parser_wire.fail('Message count does not match the preamble');
         END IF;
         RETURN l_frame;
     END parseFrame;

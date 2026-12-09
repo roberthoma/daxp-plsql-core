@@ -60,3 +60,19 @@ as part of generation.
 The parser tag types are compatibility aliases for `dax_protocol_types.tag_t`
 and `dax_protocol_types.tag_list_t`. Recompile the parser specification and body
 after installing or replacing the shared types package.
+
+## Preamble and frame parsers
+
+Install the model, namespace mapper, tag parser, core constants, and core tags
+first. Install the LOGS table and dax_logger package before running the frame
+test. Then run these scripts from this directory:
+
+```sql
+@dax_parser_wire_pkg.sql
+@dax_preamble_parser_pkg.sql
+@dax_frame_parser_pkg.sql
+@dax_frame_parser_test.sql
+```
+
+Use `dax_preamble_parser.parse_preamble` to read only the preamble. The frame parser
+uses the same preamble parser and continues from the returned body offset.
