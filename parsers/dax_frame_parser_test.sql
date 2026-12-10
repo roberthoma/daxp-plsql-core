@@ -39,7 +39,10 @@ BEGIN
     -- Java DaxFrameParserTest.parseFrame_03.
     l_wire := 'DAXP{V=v0.1.0|EN=UTF-8|NS=CRM}' ||
         REPLACE('$:1=CDD|$:5=INST|$:8=2000|2080=Big bike|2001=123|2002=Robert|$:9=165|', '|', l_sep);
+    
     l_frame := dax_frame_parser.parseFrame(l_wire, l_mapper);
+
+
     l_crm_key := TO_CHAR(l_frame.preamble.namespace_id, 'TM9') || ':2080';
     verify(l_frame.preamble.msg_cnt = 1, 'inferred message count');
     verify(l_frame.messages(1).head.pairs('0:1').text_value = 'CDD', 'message type');
