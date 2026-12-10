@@ -1,7 +1,7 @@
 -- Install the specification and body before running this smoke test.
 DECLARE
     l_mapper dax_reference_mapper.mapper_t;
-    l_other dax_reference_mapper.mapper_t;
+    l_other  dax_reference_mapper.mapper_t;
     l_predefined dax_reference_mapper.predefined_reference_t;
     l_copy dax_reference_mapper.reference_to_id_t;
     l_id PLS_INTEGER;
