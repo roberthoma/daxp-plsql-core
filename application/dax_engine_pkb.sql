@@ -1,7 +1,8 @@
 CREATE OR REPLACE PACKAGE BODY dax_engine AS
     namespace_mapper dax_reference_mapper.mapper_t;
     req_frame dax_protocol_types.frame_t;
-    
+    resp_frame dax_protocol_types.frame_t;
+
     PROCEDURE execute(
         p_request  IN  CLOB,
         p_response OUT CLOB
@@ -18,13 +19,16 @@ CREATE OR REPLACE PACKAGE BODY dax_engine AS
        req_frame := dax_frame_parser.parseFrame(p_request, namespace_mapper);
 
 
-        refId := req_frame.preamble.namespace_id;
-        
-        p_response := 'DAXP{NSID='||refId||' NS='|| 
-        dax_reference_mapper.getReference(namespace_mapper, refId)||'}';
-                        
+        refId := req_frame.preamble.namespace_id;                        
 
-   
+        resp_frame.preamble := dax_preamble_factory.create_response_preamble(req_frame, refId);
+
+        resp_frame.messages.EXTEND;
+        resp_frame.messages(1) := dax_message_factory.ok_message;
+
+        p_response := 'DAXP{NSID='||refId||' NS='|| 
+            dax_reference_mapper.getReference(namespace_mapper, refId)||'}';
+
 
     END execute;
 BEGIN 
