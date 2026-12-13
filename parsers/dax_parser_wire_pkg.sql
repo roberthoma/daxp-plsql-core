@@ -7,6 +7,7 @@ CREATE OR REPLACE PACKAGE dax_parser_wire AS
     FUNCTION wire_slice(p_wire CLOB, p_start INTEGER, p_end INTEGER)
         RETURN dax_protocol_types.text_t;
     FUNCTION parse_integer(p_text VARCHAR2, p_field VARCHAR2) RETURN PLS_INTEGER;
+    FUNCTION ascii_sum(p_text VARCHAR2) RETURN PLS_INTEGER;
 END dax_parser_wire;
 /
 SHOW ERRORS PACKAGE dax_parser_wire
@@ -71,6 +72,18 @@ CREATE OR REPLACE PACKAGE BODY dax_parser_wire AS
         END IF;
         RETURN l_value;
     END;
+
+    FUNCTION ascii_sum(p_text VARCHAR2) RETURN PLS_INTEGER IS
+        l_sum PLS_INTEGER := 0;
+        l_code NUMBER;
+    BEGIN
+        -- Java's US-ASCII encoder replaces each unmappable character with '?'.
+        FOR i IN 1 .. NVL(LENGTHC(p_text), 0) LOOP
+            l_code := ASCII(SUBSTRC(p_text, i, 1));
+            l_sum := l_sum + CASE WHEN l_code < 128 THEN l_code ELSE 63 END;
+        END LOOP;
+        RETURN l_sum;
+    END ascii_sum;
 
 END dax_parser_wire;
 /

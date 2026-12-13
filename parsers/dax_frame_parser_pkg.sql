@@ -74,18 +74,6 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
         RETURN l_value;
     END;
 
-    FUNCTION ascii_sum(p_text VARCHAR2) RETURN PLS_INTEGER IS
-        l_sum PLS_INTEGER := 0;
-        l_code NUMBER;
-    BEGIN
-        -- Java's US-ASCII encoder replaces each unmappable character with '?'.
-        FOR i IN 1 .. NVL(LENGTHC(p_text), 0) LOOP
-            l_code := ASCII(SUBSTRC(p_text, i, 1));
-            l_sum := l_sum + CASE WHEN l_code < 128 THEN l_code ELSE 63 END;
-        END LOOP;
-        RETURN l_sum;
-    END;
-
     FUNCTION tag_key(p_tag dax_protocol_types.tag_t) RETURN dax_protocol_types.tag_key_t IS
     BEGIN
         RETURN TO_CHAR(p_tag.namespace_id, 'TM9') || dax_core_constants.NAMESPACE_TAG_SEPARATOR
@@ -200,7 +188,7 @@ CREATE OR REPLACE PACKAGE BODY dax_frame_parser AS
                 l_checksum := 0;
                 l_in_message := FALSE;
             ELSE
-                l_checksum := MOD(l_checksum + ascii_sum(l_tag_text) + ascii_sum(l_raw_value), 256);
+                l_checksum := MOD(l_checksum + dax_parser_wire.ascii_sum(l_tag_text) + dax_parser_wire.ascii_sum(l_raw_value), 256);
                 l_pair.text_value := unescape_value(l_raw_value, l_separator);
                 IF l_system_tag = dax_core_tags.REQ_FIELD_LIST THEN
                     append_tag_set(l_pair, l_frame.preamble.namespace_id, p_namespace_mapper);
