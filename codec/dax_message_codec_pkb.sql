@@ -7,14 +7,19 @@ CREATE OR REPLACE PACKAGE BODY dax_message_codec AS
         p_namespace_mapper IN dax_reference_mapper.mapper_t
     ) RETURN CLOB IS
         c_core_id CONSTANT dax_protocol_types.id_t := dax_core_constants.DAXP_NAMESPACE_ID;
+
         c_core_prefix CONSTANT VARCHAR2(12) := TO_CHAR(c_core_id, 'TM9')
             || dax_core_constants.NAMESPACE_TAG_SEPARATOR;
+
         c_type_key CONSTANT dax_protocol_types.tag_key_t := c_core_prefix
             || TO_CHAR(dax_core_tags.MSG_TYPE, 'TM9');
+
         c_count_key CONSTANT dax_protocol_types.tag_key_t := c_core_prefix
             || TO_CHAR(dax_core_tags.MSG_BLOCK_QUANTITY, 'TM9');
+
         c_checksum_key CONSTANT dax_protocol_types.tag_key_t := c_core_prefix
             || TO_CHAR(dax_core_tags.CHECKSUM, 'TM9');
+            
         l_wire CLOB;
         l_pair dax_protocol_types.pair_t;
         l_key dax_protocol_types.tag_key_t;
