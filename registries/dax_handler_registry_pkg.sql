@@ -19,6 +19,10 @@ CREATE OR REPLACE PACKAGE BODY dax_handler_registry AS
         TO_CHAR(dax_core_constants.DAXP_NAMESPACE_ID, 'TM9')
         || dax_core_constants.NAMESPACE_TAG_SEPARATOR || TO_CHAR(dax_core_tags.MSG_TYPE, 'TM9');
 
+    SUBTYPE handler_procedure_t IS VARCHAR2(128);
+    TYPE handler_map_t IS TABLE OF handler_procedure_t INDEX BY VARCHAR2(32767);
+    g_handlers handler_map_t;
+
     FUNCTION dispatch(p_message IN dax_protocol_types.message_t)
         RETURN dax_protocol_types.message_t IS
         l_type dax_protocol_types.pair_t;
@@ -35,15 +39,16 @@ CREATE OR REPLACE PACKAGE BODY dax_handler_registry AS
             raise_application_error(-20114, 'Invalid request MSG_TYPE');
         END IF;
 
-        CASE l_type.text_value
-            WHEN dax_core_messages.PING_REQ THEN
-                l_response := dax_message_factory.ok_message;
-                l_response.head.pairs(c_message_type_key).text_value := dax_core_messages.PONG_RESP;
-                RETURN l_response;
-            ELSE
-                raise_application_error(-20114,
-                    'No handler registered for message type: ' || SUBSTR(l_type.text_value, 1, 200));
-        END CASE;
+        IF NOT g_handlers.EXISTS(l_type.text_value) THEN
+            raise_application_error(-20114,
+                'No handler registered for message type: ' || SUBSTR(l_type.text_value, 1, 200));
+        END IF;
+
+        -- The procedure name comes only from the package's private map.
+        EXECUTE IMMEDIATE 'BEGIN ' || g_handlers(l_type.text_value)
+            || '(:request, :response); END;'
+            USING IN p_message, OUT l_response;
+        RETURN l_response;
     END dispatch;
 
     PROCEDURE execute(
@@ -61,6 +66,9 @@ CREATE OR REPLACE PACKAGE BODY dax_handler_registry AS
         p_response.messages := l_responses;
         p_response.preamble.msg_cnt := l_responses.COUNT;
     END execute;
+BEGIN
+    g_handlers(dax_core_messages.PING_REQ) := 'dax_message_factory.ping';
+    g_handlers(dax_core_messages.ABOUT_REQ) := 'dax_message_factory.about';
 END dax_handler_registry;
 /
 SHOW ERRORS PACKAGE BODY dax_handler_registry
