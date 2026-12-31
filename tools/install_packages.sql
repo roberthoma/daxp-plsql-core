@@ -21,6 +21,7 @@ end;
 /
 
 @/home/robert/repo/daxp-plsql-core/src/model/DAX_PROTOCOL_TYPES_pks.sql
+@/home/robert/repo/daxp-plsql-core/src/datatype/DAX_DATA_TYPE_pkg.sql
 @/home/robert/repo/daxp-plsql-core/src/application/DAX_CORE_CONSTANTS_pks.sql
 @/home/robert/repo/daxp-plsql-core/src/application/DAX_CORE_MESSAGES_pks.sql
 @/home/robert/repo/daxp-plsql-core/src/application/DAX_CORE_TAGS_pks.sql
@@ -76,6 +77,7 @@ begin
       and object_type in ( 'PACKAGE',
                            'PACKAGE BODY' )
       and object_name in ( 'DAX_PROTOCOL_TYPES',
+                           'DAX_DATA_TYPE',
                            'DAX_CORE_CONSTANTS',
                            'DAX_CORE_MESSAGES',
                            'DAX_CORE_TAGS',
