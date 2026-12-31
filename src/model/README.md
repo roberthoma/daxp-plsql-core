@@ -6,11 +6,11 @@ It is a specification-only package with no dependencies and no package body.
 Install from the project root in SQL*Plus, SQLcl, or SQL Developer script mode:
 
 ```sql
-@model/dax_protocol_types_pks.sql
-@mapper/dax_reference_mapper_pks.sql
-@mapper/dax_reference_mapper_pkb.sql
-@parsers/dax_tag_parser_pks.sql
-@parsers/dax_tag_parser_pkb.sql
+@model/DAX_PROTOCOL_TYPES_pks.sql
+@mapper/DAX_REFERENCE_MAPPER_pks.sql
+@mapper/DAX_REFERENCE_MAPPER_pkb.sql
+@parsers/DAX_TAG_PARSER_pks.sql
+@parsers/DAX_TAG_PARSER_pkb.sql
 @parsers/dax_tag_parser_test.sql
 @model/dax_protocol_types_test.sql
 ```

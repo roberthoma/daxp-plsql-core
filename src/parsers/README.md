@@ -2,13 +2,13 @@
 
 PL/SQL port of `org.daxprotocol.core.parsers.DaxTagParser`.
 
-Install `model/dax_protocol_types_pks.sql` and the existing
-`mapper/dax_reference_mapper_pks.sql` and body first, then
+Install `model/DAX_PROTOCOL_TYPES_pks.sql` and the existing
+`mapper/DAX_REFERENCE_MAPPER_pks.sql` and body first, then
 run these scripts from this directory in SQL*Plus, SQLcl, or SQL Developer script mode:
 
 ```sql
-@dax_tag_parser_pks.sql
-@dax_tag_parser_pkb.sql
+@DAX_TAG_PARSER_pks.sql
+@DAX_TAG_PARSER_pkb.sql
 @dax_tag_parser_test.sql
 ```
 
@@ -68,9 +68,9 @@ first. Install the LOGS table and dax_logger package before running the frame
 test. Then run these scripts from this directory:
 
 ```sql
-@dax_parser_wire_pkg.sql
-@dax_preamble_parser_pkg.sql
-@dax_frame_parser_pkg.sql
+@DAX_PARSER_WIRE_pkg.sql
+@DAX_PREAMBLE_PARSER_pkg.sql
+@DAX_FRAME_PARSER_pkg.sql
 @dax_frame_parser_test.sql
 ```
 

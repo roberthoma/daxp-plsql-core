@@ -1,4 +1,4 @@
--- Run after installing dax_pair_codec_pks.sql and dax_pair_codec_pkb.sql.
+-- Run after installing DAX_PAIR_CODEC_pks.sql and DAX_PAIR_CODEC_pkb.sql.
 SET SERVEROUTPUT ON
 DECLARE
     l_mapper dax_reference_mapper.mapper_t;

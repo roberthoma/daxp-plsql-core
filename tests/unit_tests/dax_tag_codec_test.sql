@@ -1,4 +1,4 @@
--- Run after installing dax_tag_codec_pkg.sql and its dependencies.
+-- Run after installing DAX_TAG_CODEC_pkg.sql and its dependencies.
 SET SERVEROUTPUT ON
 DECLARE
     l_mapper dax_reference_mapper.mapper_t;

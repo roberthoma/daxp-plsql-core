@@ -5,8 +5,8 @@ PL/SQL port of `org.daxprotocol.core.mapper.DaxReferenceMapper`.
 Run in SQL*Plus, SQLcl, or SQL Developer script mode, in this order:
 
 ```sql
-@dax_reference_mapper_pks.sql
-@dax_reference_mapper_pkb.sql
+@DAX_REFERENCE_MAPPER_pks.sql
+@DAX_REFERENCE_MAPPER_pkb.sql
 SET SERVEROUTPUT ON
 @dax_reference_mapper_test.sql
 ```
