@@ -1,7 +1,5 @@
--- Install dax_handler_registry before compiling this package body.
+-- Install dax_handler_registry and dax_semantic_registry before compiling this package body.
 CREATE OR REPLACE PACKAGE BODY dax_engine AS
-    namespace_mapper dax_reference_mapper.mapper_t;
-
     PROCEDURE execute(
         p_request  IN  CLOB,
         p_response OUT CLOB
@@ -12,7 +10,7 @@ CREATE OR REPLACE PACKAGE BODY dax_engine AS
         l_default_separator dax_protocol_types.operator_t := dax_core_constants.DEFAULT_PAIR_SEPARATOR;
         l_separator dax_protocol_types.operator_t;
     BEGIN
-        l_request := dax_frame_parser.parseFrame(p_request, namespace_mapper);
+        l_request := dax_semantic_registry.parse_frame(p_request);
         IF l_request.preamble.namespace_id >= 0 THEN
             l_namespace_id := l_request.preamble.namespace_id;
         END IF;
@@ -30,13 +28,8 @@ CREATE OR REPLACE PACKAGE BODY dax_engine AS
 
         l_response.preamble := dax_preamble_factory.create_response_preamble(l_request, l_namespace_id);
         dax_handler_registry.execute(l_request, l_response);
-        p_response := dax_frame_codec.encode(l_response, namespace_mapper);
+        p_response := dax_semantic_registry.encode_frame(l_response);
     END execute;
-BEGIN
-    dax_reference_mapper.initialize(namespace_mapper, dax_core_constants.START_IDX_NAMESPACE_MAPPER);
-    dax_reference_mapper.registerPredefined(namespace_mapper,
-        dax_core_constants.DAXP_NAMESPACE_TAG_PREFIX,
-        dax_core_constants.DAXP_NAMESPACE_ID);
 END dax_engine;
 /
 SHOW ERRORS PACKAGE BODY dax_engine

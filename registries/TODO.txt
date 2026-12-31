@@ -1,0 +1,9 @@
+
+[ ] Zdefiniowanie struktur Semantic Registry w Oracle
+[ ] Zaprojektowanie tabeli ENTITY_BINDINGS
+[ ] Zaprojektowanie tabeli TAG_BINDINGS
+[ ] Implementacja bindingu typu COLUMN
+[ ] Implementacja bindingu typu FUNCTION
+[ ] Obsługa selektywnego pobierania atrybutów
+[ ] Implementacja przykładowych encji CUSTOMER i CONTRACT
+[ ] Test komunikacji Java ↔ Oracle PL/SQL bez ORM
