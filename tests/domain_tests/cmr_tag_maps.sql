@@ -13,11 +13,11 @@ DECLARE
 
 
 BEGIN
-    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_entity, 'CUSTOMER');
-    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_id, 'CUSTOMER_ID', 'INT');  -- Example IDs fit DAXP INT.
-    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_first_name, 'FIRST_NAME', 'STR');
-    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_surname, 'SUR_NAME', 'STR');
-    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_email, 'EMAIL', 'STR');
+    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_entity, 'CUSTOMER', dax_data_type.DT_ENTITY);
+    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_id, 'CUSTOMER_ID', dax_data_type.DT_INTEGER);  -- Example IDs fit DAXP INT.
+    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_first_name, 'FIRST_NAME', dax_data_type.DT_STRING);
+    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_surname, 'SUR_NAME', dax_data_type.DT_STRING);
+    dax_semantic_collector.define_tag(c_crm_namespace_id, c_customer_email, 'EMAIL', dax_data_type.DT_STRING);
 
     l_registry := dax_semantic_registry.get_tag_registry;
     l_tag_key := l_registry.FIRST;

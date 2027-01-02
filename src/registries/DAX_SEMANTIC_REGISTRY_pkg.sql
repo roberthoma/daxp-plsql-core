@@ -8,6 +8,9 @@ CREATE OR REPLACE PACKAGE dax_semantic_registry AS
     FUNCTION parse_frame(p_wire IN CLOB) RETURN dax_protocol_types.frame_t;
     FUNCTION encode_frame(p_frame IN dax_protocol_types.frame_t) RETURN CLOB;
 
+    -- Resolves a namespace symbol using the current session's mapper.
+    FUNCTION get_namespace_id(p_symbol IN VARCHAR2) RETURN dax_protocol_types.id_t;
+
     -- Registering the same tag preserves its attributes.
     PROCEDURE register_tag(
         p_tag IN dax_protocol_types.tag_t
@@ -46,6 +49,11 @@ CREATE OR REPLACE PACKAGE BODY dax_semantic_registry AS
     BEGIN
         RETURN dax_frame_codec.encode(p_frame, namespace_mapper);
     END encode_frame;
+
+    FUNCTION get_namespace_id(p_symbol IN VARCHAR2) RETURN dax_protocol_types.id_t IS
+    BEGIN
+        RETURN dax_reference_mapper.getReferenceId(namespace_mapper, p_symbol);
+    END get_namespace_id;
 
     FUNCTION tag_key(p_tag IN dax_protocol_types.tag_t)
         RETURN dax_registry_types.tag_key_t IS

@@ -34,6 +34,8 @@ end;
 @/home/robert/repo/daxp-plsql-core/src/logger/DAX_LOGGER_pks.sql
 @/home/robert/repo/daxp-plsql-core/src/logger/DAX_LOGGER_pkb.sql
 
+@/home/robert/repo/daxp-plsql-core/src/datatype/DAX_DATA_TYPE_pkg.sql
+
 @/home/robert/repo/daxp-plsql-core/src/parsers/DAX_PARSER_WIRE_pkg.sql
 @/home/robert/repo/daxp-plsql-core/src/parsers/DAX_TAG_PARSER_pks.sql
 @/home/robert/repo/daxp-plsql-core/src/parsers/DAX_TAG_PARSER_pkb.sql
